@@ -190,14 +190,22 @@ function useSpots() {
   const [lastUpdate,  setLastUpdate]  = useState(new Date());
   const prev = { s: silverSpot, g: goldSpot };
 
-  const tick = useCallback(() => {
-    const sv = parseFloat((SILVER_SPOT_BASE+(Math.random()-.5)*.25).toFixed(2));
-    const gv = parseFloat((GOLD_SPOT_BASE  +(Math.random()-.5)*8 ).toFixed(2));
-    setSilverTrend(sv>prev.s?"up":sv<prev.s?"down":"stable");
-    setGoldTrend  (gv>prev.g?"up":gv<prev.g?"down":"stable");
-    setSilverSpot(sv); setGoldSpot(gv);
-    setLastUpdate(new Date());
-  }, [silverSpot, goldSpot]);
+  const tick = useCallback(async () => {
+    try {
+      const res = await fetch(
+        `https://api.metalpriceapi.com/v1/latest?api_key=b76a83a1d9f86a0d2248cde4bbebd4ae&base=EUR&currencies=XAG,XAU`
+      );
+      const data = await res.json();
+      const sv = parseFloat((1 / data.rates.EURXAG).toFixed(2));
+      const gv = parseFloat((1 / data.rates.EURXAU).toFixed(2));
+      setSilverTrend(sv > prevSilver ? "up" : sv < prevSilver ? "down" : "stable");
+      setGoldTrend(gv > prevGold ? "up" : gv < prevGold ? "down" : "stable");
+      setSilverSpot(sv); setGoldSpot(gv);
+      setLastUpdate(new Date());
+    } catch(e) {
+      console.error(e);
+    }
+  }, [prevSilver, prevGold]);
 
   useEffect(()=>{tick();const iv=setInterval(tick,30000);return()=>clearInterval(iv);},[]);
   return {silverSpot,goldSpot,silverTrend,goldTrend,lastUpdate};
